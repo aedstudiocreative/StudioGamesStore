@@ -42,19 +42,28 @@ jobs:
           java-version: '21'
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --legacy-peer-deps --no-audit --no-fund
 
       - name: Build web assets
         run: npm run build
 
       - name: Install Capacitor Android tooling
-        run: npm install --no-save --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+        run: npm install --no-save --legacy-peer-deps --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/splash-screen@7
 
       - name: Generate Android project
         run: |
           rm -rf android
           npx cap add android
           npx cap sync android
+
+      - name: Generate themed app icon and splash screen
+        run: |
+          if ! command -v convert >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq imagemagick
+          fi
+          chmod +x scripts/generate_android_assets.sh
+          bash scripts/generate_android_assets.sh android/app/src/main/res
 
       - name: Configure release signing in Gradle
         if: ${{ github.event.inputs.build_type != 'debug' }}

@@ -20,7 +20,7 @@ Aplikasi web & Android (APK) untuk layanan **Topup & Bongkar Game** via WhatsApp
 
 ## Build APK Android Otomatis di GitHub Actions
 
-Repository ini sudah dilengkapi konfigurasi **Capacitor** (`capacitor.config.json`) dan workflow **GitHub Actions** (`.github/workflows/build-android-apk.yml`) untuk mem-build file APK yang sudah ditandatangani (*signed release APK*).
+Repository ini sudah dilengkapi konfigurasi **Capacitor** (`capacitor.config.json`), aset **Icon & Splash Screen** bertema ungu-hijau (`resources/icon.png` & `resources/splash.png`), serta workflow **GitHub Actions** (`.github/workflows/build-android-apk.yml`) untuk mem-build file APK yang sudah ditandatangani (*signed release APK*).
 
 ### Identitas Keystore
 
