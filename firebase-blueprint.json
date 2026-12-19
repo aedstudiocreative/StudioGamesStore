@@ -1,0 +1,244 @@
+{
+  "entities": {
+    "StoreConfig": {
+      "title": "StoreConfig",
+      "description": "Global storefront configuration and WhatsApp settings managed exclusively by verified admins.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 120 },
+        "heroTitle": { "type": "string", "maxLength": 140 },
+        "heroSubtitle": { "type": "string", "maxLength": 320 },
+        "heroImageUrl": { "type": "string", "maxLength": 500, "pattern": "^($|/|https?://)" },
+        "whatsappNumber": { "type": "string", "minLength": 8, "maxLength": 25, "pattern": "^[0-9]{8,25}$" },
+        "whatsappGreetingTopup": { "type": "string", "maxLength": 200 },
+        "whatsappGreetingBongkar": { "type": "string", "maxLength": 200 },
+        "operationalHours": { "type": "string", "maxLength": 80 },
+        "announcementEnabled": { "type": "boolean" },
+        "announcementText": { "type": "string", "maxLength": 240 },
+        "processTimeLabel": { "type": "string", "maxLength": 40 },
+        "trustBadgeText": { "type": "string", "maxLength": 60 },
+        "footerAddress": { "type": "string", "maxLength": 160 },
+        "testimonials": {
+          "type": "array",
+          "description": "Bounded list (max 12) of customer testimonials."
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeName",
+        "tagline",
+        "heroTitle",
+        "heroSubtitle",
+        "heroImageUrl",
+        "whatsappNumber",
+        "whatsappGreetingTopup",
+        "whatsappGreetingBongkar",
+        "operationalHours",
+        "announcementEnabled",
+        "announcementText",
+        "processTimeLabel",
+        "trustBadgeText",
+        "footerAddress",
+        "testimonials",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Product category for grouping Topup and Bongkar items.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "type": { "type": "string", "enum": ["topup", "bongkar", "both"] },
+        "description": { "type": "string", "maxLength": 220 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "order": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "slug", "type", "description", "imageUrl", "order", "isActive", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Individual Topup or Bongkar product item displayed in the storefront.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "serviceType": { "type": "string", "enum": ["topup", "bongkar"] },
+        "gameOrBrand": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "imageUrl": { "type": "string", "maxLength": 160000 },
+        "unitLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "price": { "type": "integer" },
+        "originalPrice": { "type": "integer" },
+        "minOrder": { "type": "integer" },
+        "maxOrder": { "type": "integer" },
+        "badgeText": { "type": "string", "maxLength": 24 },
+        "requiresGameId": { "type": "boolean" },
+        "requiresNickname": { "type": "boolean" },
+        "inputPlaceholder": { "type": "string", "maxLength": 120 },
+        "notesHint": { "type": "string", "maxLength": 200 },
+        "isActive": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "order": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "categoryId",
+        "name",
+        "serviceType",
+        "gameOrBrand",
+        "imageUrl",
+        "unitLabel",
+        "price",
+        "originalPrice",
+        "minOrder",
+        "maxOrder",
+        "badgeText",
+        "requiresGameId",
+        "requiresNickname",
+        "inputPlaceholder",
+        "notesHint",
+        "isActive",
+        "isFeatured",
+        "order",
+        "updatedAt"
+      ]
+    },
+    "PaymentMethod": {
+      "title": "PaymentMethod",
+      "description": "Bank transfer, e-wallet, or QRIS channel displayed for Topup and Bongkar.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "type": { "type": "string", "enum": ["bank", "ewallet", "qris"] },
+        "supportFor": { "type": "string", "enum": ["topup", "bongkar", "both"] },
+        "accountNumber": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "accountName": { "type": "string", "maxLength": 80 },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "type", "supportFor", "accountNumber", "accountName", "isActive", "updatedAt"]
+    },
+    "WhatsappOrder": {
+      "title": "WhatsappOrder",
+      "description": "Private customer order record containing PII. Readable, updatable, and deletable strictly by admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 12, "maxLength": 16, "pattern": "^PA-[0-9]{6}-[0-9]{4}$" },
+        "serviceType": { "type": "string", "enum": ["topup", "bongkar"] },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "categoryName": { "type": "string", "maxLength": 80 },
+        "gameId": { "type": "string", "maxLength": 100 },
+        "nickname": { "type": "string", "maxLength": 80 },
+        "quantity": { "type": "integer" },
+        "unitPrice": { "type": "integer" },
+        "totalAmount": { "type": "integer" },
+        "paymentOrPayoutMethod": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "accountNumber": { "type": "string", "maxLength": 80 },
+        "accountName": { "type": "string", "maxLength": 80 },
+        "customerWhatsapp": { "type": "string", "maxLength": 30 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["pending_wa", "processed", "completed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "orderCode",
+        "serviceType",
+        "productId",
+        "productName",
+        "categoryName",
+        "gameId",
+        "nickname",
+        "quantity",
+        "unitPrice",
+        "totalAmount",
+        "paymentOrPayoutMethod",
+        "accountNumber",
+        "accountName",
+        "customerWhatsapp",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderStatusSummary": {
+      "title": "OrderStatusSummary",
+      "description": "Public PII-free order summary keyed by exact orderCode for customer lookup.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 12, "maxLength": 16, "pattern": "^PA-[0-9]{6}-[0-9]{4}$" },
+        "serviceType": { "type": "string", "enum": ["topup", "bongkar"] },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "quantity": { "type": "integer" },
+        "totalAmount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending_wa", "processed", "completed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderId",
+        "orderCode",
+        "serviceType",
+        "productName",
+        "quantity",
+        "totalAmount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Allowlisted admin UID document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "role": { "type": "string", "enum": ["admin"] }
+      },
+      "required": ["uid", "role"]
+    }
+  },
+  "firestore": {
+    "/config/{docId}": {
+      "schema": { "$ref": "#/entities/StoreConfig" },
+      "description": "Singleton storefront configuration document (/config/store)."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Storefront product categories."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Storefront Topup and Bongkar products."
+    },
+    "/paymentMethods/{methodId}": {
+      "schema": { "$ref": "#/entities/PaymentMethod" },
+      "description": "Payment and payout channels."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/WhatsappOrder" },
+      "description": "Private customer order records containing PII (admin-only reads/updates/deletes)."
+    },
+    "/orderStatuses/{orderCode}": {
+      "schema": { "$ref": "#/entities/OrderStatusSummary" },
+      "description": "Public exact-code order status summary without PII (no list allowed)."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted admin role documents."
+    }
+  }
+}

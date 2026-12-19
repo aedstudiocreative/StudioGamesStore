@@ -1,0 +1,6 @@
+{
+  "name": "Pedagang Amanah",
+  "description": "Platform Topup & Bongkar terpercaya dengan transaksi langsung via WhatsApp dan Panel Admin terpisah.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

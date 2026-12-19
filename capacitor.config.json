@@ -1,0 +1,11 @@
+{
+  "appId": "com.aedstudiocreative.studiogamesstore",
+  "appName": "Studio Games Store",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

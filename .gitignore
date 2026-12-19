@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+dist-apk/
+coverage/
+android/
+.DS_Store
+*.log
+*.zip
+*.apk
+*.aab
+*.keystore
+*.jks
+data/admin.json
+public/assets/aistudio/Screenshot_*
+.env*
+!.env.example

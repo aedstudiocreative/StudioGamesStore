@@ -1,0 +1,345 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOrderCode(code) {
+      return code is string && code.matches('^PA-[0-9]{6}-[0-9]{4}$');
+    }
+
+    function isValidUrl(val) {
+      return val is string && val.size() <= 500 && (
+        val.size() == 0 || val.matches('^(/|https?://).*')
+      );
+    }
+
+    function isValidProductImageUrl(val) {
+      return val is string && (
+        val.size() == 0 ||
+        (val.size() <= 500 && val.matches('^(/|https?://).*')) ||
+        (val.size() <= 160000 && val.matches('^data:image/(webp|jpeg|png|gif);base64,[A-Za-z0-9+/=]+$'))
+      );
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email.lower() == 'saskamods@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Entity validation blueprints
+    function isValidStoreConfig(data) {
+      return data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 80 &&
+        data.tagline is string && data.tagline.size() <= 120 &&
+        data.heroTitle is string && data.heroTitle.size() <= 140 &&
+        data.heroSubtitle is string && data.heroSubtitle.size() <= 320 &&
+        isValidUrl(data.heroImageUrl) &&
+        data.whatsappNumber is string && data.whatsappNumber.size() >= 8 && data.whatsappNumber.size() <= 25 &&
+        data.whatsappNumber.matches('^[0-9]{8,25}$') &&
+        data.whatsappGreetingTopup is string && data.whatsappGreetingTopup.size() <= 200 &&
+        data.whatsappGreetingBongkar is string && data.whatsappGreetingBongkar.size() <= 200 &&
+        data.operationalHours is string && data.operationalHours.size() <= 80 &&
+        data.announcementEnabled is bool &&
+        data.announcementText is string && data.announcementText.size() <= 240 &&
+        data.processTimeLabel is string && data.processTimeLabel.size() <= 40 &&
+        data.trustBadgeText is string && data.trustBadgeText.size() <= 60 &&
+        data.footerAddress is string && data.footerAddress.size() <= 160 &&
+        data.testimonials is list && data.testimonials.size() <= 12 &&
+        (data.testimonials.size() == 0 || data.testimonials[0] is map) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidCategory(data) {
+      return isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 80 &&
+        data.type in ['topup', 'bongkar', 'both'] &&
+        data.description is string && data.description.size() <= 220 &&
+        isValidUrl(data.imageUrl) &&
+        data.order is int && data.order >= 1 && data.order <= 999 &&
+        data.isActive is bool &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidProduct(data) {
+      return isValidId(data.id) &&
+        isValidId(data.categoryId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.serviceType in ['topup', 'bongkar'] &&
+        data.gameOrBrand is string && data.gameOrBrand.size() >= 1 && data.gameOrBrand.size() <= 80 &&
+        isValidProductImageUrl(data.imageUrl) &&
+        data.unitLabel is string && data.unitLabel.size() >= 1 && data.unitLabel.size() <= 40 &&
+        data.price is int && data.price >= 100 && data.price <= 1000000000 &&
+        (data.originalPrice == null || (data.originalPrice is int && data.originalPrice >= 0 && data.originalPrice <= 1000000000)) &&
+        data.minOrder is int && data.minOrder >= 1 && data.minOrder <= 10000 &&
+        data.maxOrder is int && data.maxOrder >= data.minOrder && data.maxOrder <= 100000 &&
+        data.badgeText is string && data.badgeText.size() <= 24 &&
+        data.requiresGameId is bool &&
+        data.requiresNickname is bool &&
+        data.inputPlaceholder is string && data.inputPlaceholder.size() <= 120 &&
+        data.notesHint is string && data.notesHint.size() <= 200 &&
+        data.isActive is bool &&
+        data.isFeatured is bool &&
+        data.order is int && data.order >= 1 && data.order <= 9999 &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidPaymentMethod(data) {
+      return isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.type in ['bank', 'ewallet', 'qris'] &&
+        data.supportFor in ['topup', 'bongkar', 'both'] &&
+        data.accountNumber is string && data.accountNumber.size() >= 1 && data.accountNumber.size() <= 80 &&
+        data.accountName is string && data.accountName.size() <= 80 &&
+        data.isActive is bool &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidOrder(data) {
+      return isValidId(data.id) &&
+        isValidOrderCode(data.orderCode) &&
+        data.serviceType in ['topup', 'bongkar'] &&
+        isValidId(data.productId) &&
+        data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 100 &&
+        data.categoryName is string && data.categoryName.size() <= 80 &&
+        data.gameId is string && data.gameId.size() <= 100 &&
+        data.nickname is string && data.nickname.size() <= 80 &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 100000 &&
+        data.unitPrice is int && data.unitPrice >= 100 && data.unitPrice <= 1000000000 &&
+        data.totalAmount is int && data.totalAmount == data.unitPrice * data.quantity &&
+        data.paymentOrPayoutMethod is string && data.paymentOrPayoutMethod.size() >= 1 && data.paymentOrPayoutMethod.size() <= 80 &&
+        data.accountNumber is string && data.accountNumber.size() <= 80 &&
+        data.accountName is string && data.accountName.size() <= 80 &&
+        data.customerWhatsapp is string && data.customerWhatsapp.size() <= 30 &&
+        data.notes is string && data.notes.size() <= 300 &&
+        data.status in ['pending_wa', 'processed', 'completed', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidOrderStatus(data) {
+      return isValidId(data.orderId) &&
+        isValidOrderCode(data.orderCode) &&
+        data.serviceType in ['topup', 'bongkar'] &&
+        data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 100 &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 100000 &&
+        data.totalAmount is int && data.totalAmount >= 100 &&
+        data.status in ['pending_wa', 'processed', 'completed', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // Startup connection check document (public read-only, no writes)
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // Trusted admins allowlist (read own doc or admin; writes blocked)
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Storefront config singleton
+    match /config/{docId} {
+      allow get: if isValidId(docId) && docId == 'store';
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'store' &&
+        isAdmin() &&
+        incoming().keys().hasAll([
+          'storeName', 'tagline', 'heroTitle', 'heroSubtitle', 'heroImageUrl',
+          'whatsappNumber', 'whatsappGreetingTopup', 'whatsappGreetingBongkar',
+          'operationalHours', 'announcementEnabled', 'announcementText',
+          'processTimeLabel', 'trustBadgeText', 'footerAddress', 'testimonials', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'storeName', 'tagline', 'heroTitle', 'heroSubtitle', 'heroImageUrl',
+          'whatsappNumber', 'whatsappGreetingTopup', 'whatsappGreetingBongkar',
+          'operationalHours', 'announcementEnabled', 'announcementText',
+          'processTimeLabel', 'trustBadgeText', 'footerAddress', 'testimonials', 'updatedAt'
+        ]) &&
+        isValidStoreConfig(incoming());
+      allow update: if isValidId(docId) && docId == 'store' &&
+        isValidStoreConfig(incoming()) &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'storeName', 'tagline', 'heroTitle', 'heroSubtitle', 'heroImageUrl',
+          'whatsappNumber', 'whatsappGreetingTopup', 'whatsappGreetingBongkar',
+          'operationalHours', 'announcementEnabled', 'announcementText',
+          'processTimeLabel', 'trustBadgeText', 'footerAddress', 'testimonials', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Product categories
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isValidId(categoryId) &&
+        isAdmin() &&
+        incoming().id == categoryId &&
+        incoming().keys().hasAll(['id', 'name', 'slug', 'type', 'description', 'imageUrl', 'order', 'isActive', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'name', 'slug', 'type', 'description', 'imageUrl', 'order', 'isActive', 'updatedAt']) &&
+        isValidCategory(incoming());
+      allow update: if isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'slug', 'type', 'description', 'imageUrl', 'order', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // Storefront products
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isValidId(productId) &&
+        isAdmin() &&
+        incoming().id == productId &&
+        incoming().keys().hasAll([
+          'id', 'categoryId', 'name', 'serviceType', 'gameOrBrand', 'imageUrl',
+          'unitLabel', 'price', 'originalPrice', 'minOrder', 'maxOrder', 'badgeText',
+          'requiresGameId', 'requiresNickname', 'inputPlaceholder', 'notesHint',
+          'isActive', 'isFeatured', 'order', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'id', 'categoryId', 'name', 'serviceType', 'gameOrBrand', 'imageUrl',
+          'unitLabel', 'price', 'originalPrice', 'minOrder', 'maxOrder', 'badgeText',
+          'requiresGameId', 'requiresNickname', 'inputPlaceholder', 'notesHint',
+          'isActive', 'isFeatured', 'order', 'updatedAt'
+        ]) &&
+        isValidProduct(incoming()) &&
+        existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId));
+      allow update: if isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'categoryId', 'name', 'serviceType', 'gameOrBrand', 'imageUrl',
+          'unitLabel', 'price', 'originalPrice', 'minOrder', 'maxOrder', 'badgeText',
+          'requiresGameId', 'requiresNickname', 'inputPlaceholder', 'notesHint',
+          'isActive', 'isFeatured', 'order', 'updatedAt'
+        ]) &&
+        existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId));
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Payment & payout methods
+    match /paymentMethods/{methodId} {
+      allow get: if isValidId(methodId);
+      allow list: if true;
+      allow create: if isValidId(methodId) &&
+        isAdmin() &&
+        incoming().id == methodId &&
+        incoming().keys().hasAll(['id', 'name', 'type', 'supportFor', 'accountNumber', 'accountName', 'isActive', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'name', 'type', 'supportFor', 'accountNumber', 'accountName', 'isActive', 'updatedAt']) &&
+        isValidPaymentMethod(incoming());
+      allow update: if isValidId(methodId) &&
+        isValidPaymentMethod(incoming()) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'type', 'supportFor', 'accountNumber', 'accountName', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(methodId) && isAdmin();
+    }
+
+    // Private customer orders (PII isolated to admin reads/updates/deletes)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId) &&
+        incoming().id == orderId &&
+        incoming().keys().hasAll([
+          'id', 'orderCode', 'serviceType', 'productId', 'productName', 'categoryName',
+          'gameId', 'nickname', 'quantity', 'unitPrice', 'totalAmount',
+          'paymentOrPayoutMethod', 'accountNumber', 'accountName', 'customerWhatsapp',
+          'notes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'id', 'orderCode', 'serviceType', 'productId', 'productName', 'categoryName',
+          'gameId', 'nickname', 'quantity', 'unitPrice', 'totalAmount',
+          'paymentOrPayoutMethod', 'accountNumber', 'accountName', 'customerWhatsapp',
+          'notes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidOrder(incoming()) &&
+        incoming().status == 'pending_wa' &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/products/$(incoming().productId)) &&
+        get(/databases/$(database)/documents/products/$(incoming().productId)).data.isActive == true &&
+        get(/databases/$(database)/documents/products/$(incoming().productId)).data.price == incoming().unitPrice &&
+        get(/databases/$(database)/documents/products/$(incoming().productId)).data.serviceType == incoming().serviceType &&
+        incoming().quantity >= get(/databases/$(database)/documents/products/$(incoming().productId)).data.minOrder &&
+        incoming().quantity <= get(/databases/$(database)/documents/products/$(incoming().productId)).data.maxOrder &&
+        existsAfter(/databases/$(database)/documents/orderStatuses/$(incoming().orderCode));
+      allow update: if isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().orderCode == existing().orderCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Public exact-code status summaries (zero PII, no list scraping)
+    match /orderStatuses/{orderCode} {
+      allow get: if isValidOrderCode(orderCode);
+      allow list: if false;
+      allow create: if isValidOrderCode(orderCode) &&
+        incoming().orderCode == orderCode &&
+        incoming().keys().hasAll([
+          'orderId', 'orderCode', 'serviceType', 'productName',
+          'quantity', 'totalAmount', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'orderId', 'orderCode', 'serviceType', 'productName',
+          'quantity', 'totalAmount', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidOrderStatus(incoming()) &&
+        incoming().status == 'pending_wa' &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/orders/$(incoming().orderId)) &&
+        getAfter(/databases/$(database)/documents/orders/$(incoming().orderId)).data.orderCode == orderCode &&
+        getAfter(/databases/$(database)/documents/orders/$(incoming().orderId)).data.totalAmount == incoming().totalAmount &&
+        getAfter(/databases/$(database)/documents/orders/$(incoming().orderId)).data.status == incoming().status;
+      allow update: if isValidOrderCode(orderCode) &&
+        isValidOrderStatus(incoming()) &&
+        isAdmin() &&
+        incoming().orderId == existing().orderId &&
+        incoming().orderCode == existing().orderCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidOrderCode(orderCode) && isAdmin();
+    }
+  }
+}
